@@ -474,9 +474,8 @@
       doc
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // สำหรับใส่ API Key ของคุณเอง
     const firebaseConfig = {
-      apiKey: "AIzaSyBcuej-TzQbASLcQR06dbjeceQXERL54A8", // <-- แก้ตรงนี้ให้เป็น API Key ที่ถูกต้อง
+      apiKey: "AIzaSyBcuej-TzQbASLcQR06dbjeceQXERL54A8",
       authDomain: "meow-note-v2.firebaseapp.com",
       projectId: "meow-note-v2",
       storageBucket: "meow-note-v2.firebasestorage.app",
@@ -489,17 +488,17 @@
     let auth = null;
     let dbFirestore = null;
     let isFirebaseReady = false;
+    let firebaseInitError = '';
 
-    // ตรวจสอบการเชื่อมต่อ Firebase
     try {
-      if (firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("AIzaSyBcuej-TzQb")) {
-        app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        dbFirestore = getFirestore(app);
-        await setPersistence(auth, browserLocalPersistence);
-        isFirebaseReady = true;
-      }
-    } catch (_) {}
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      dbFirestore = getFirestore(app);
+      await setPersistence(auth, browserLocalPersistence);
+      isFirebaseReady = true;
+    } catch (err) {
+      firebaseInitError = err && err.message ? err.message : String(err);
+    }
 
     const LAST_EMAIL_KEY = 'meowNoteLastEmail';
     let currentUser = null;
@@ -522,7 +521,6 @@
       return escapeHtml(val);
     }
 
-    // ระบบ Android Install PWA
     window.addEventListener('beforeinstallprompt', function(e) {
       e.preventDefault();
       deferredInstallPrompt = e;
@@ -629,17 +627,16 @@
       }
     };
 
-    // โหมดใช้งานออฟไลน์ / สำรอง (เมื่อ Firebase API key ไม่ผ่าน)
     window.continueOffline = function() {
       isOfflineMode = true;
       currentUser = { uid: 'offline_user', email: 'ผู้ใช้เครื่องนี้ (Local Mode)' };
       document.getElementById('authScreen').classList.add('hidden');
       document.getElementById('appScreen').classList.remove('hidden');
       document.getElementById('userEmailLabel').textContent = currentUser.email;
-      
+
       const localData = localStorage.getItem('meowNoteDataBackup_offline_user');
       if (localData) {
-        try { db = JSON.parse(localData); } catch(_) {}
+        try { db = JSON.parse(localData); } catch (_) {}
       }
       renderCatSelector();
     };
@@ -740,9 +737,9 @@
     window.handleLogin = async function(e) {
       e.preventDefault();
       document.getElementById('authMsg').textContent = '';
-      
+
       if (!isFirebaseReady) {
-        document.getElementById('authMsg').innerHTML = 'Firebase API Key ไม่ถูกต้อง / กำลังใช้โหมดเครื่อง<br><button onclick="continueOffline()" class="mt-2 text-xs text-amber-700 underline font-semibold">คลิกเพื่อเข้าใช้งานแบบเครื่องได้ทันที</button>';
+        document.getElementById('authMsg').innerHTML = 'เชื่อมต่อ Firebase ไม่สำเร็จ (' + escapeHtml(firebaseInitError) + ')<br><button type="button" onclick="continueOffline()" class="mt-2 text-xs text-amber-700 underline font-semibold">คลิกเพื่อเข้าใช้งานแบบเครื่องได้ทันที</button>';
         return;
       }
 
@@ -765,7 +762,7 @@
       document.getElementById('authMsg').textContent = '';
 
       if (!isFirebaseReady) {
-        document.getElementById('authMsg').innerHTML = 'Firebase API Key ไม่ถูกต้อง / กำลังใช้โหมดเครื่อง<br><button onclick="continueOffline()" class="mt-2 text-xs text-amber-700 underline font-semibold">คลิกเพื่อเข้าใช้งานแบบเครื่องได้ทันที</button>';
+        document.getElementById('authMsg').innerHTML = 'เชื่อมต่อ Firebase ไม่สำเร็จ (' + escapeHtml(firebaseInitError) + ')<br><button type="button" onclick="continueOffline()" class="mt-2 text-xs text-amber-700 underline font-semibold">คลิกเพื่อเข้าใช้งานแบบเครื่องได้ทันที</button>';
         return;
       }
 
@@ -818,4 +815,454 @@
           showLoader(true, 'กำลังอัปเดตรูปภาพ...');
           try {
             if (isFirebaseReady && !isOfflineMode) {
-              await updateDoc(doc(dbFirestore,
+              await updateDoc(doc(dbFirestore, 'Cats', String(currentCatId)), {
+                photo: base64Photo,
+                photoUrl: base64Photo
+              });
+            }
+            const cat = db.Cats.find(function(c) { return String(c.id) === String(currentCatId); });
+            if (cat) {
+              cat.photo = base64Photo;
+              cat.photoUrl = base64Photo;
+            }
+            saveLocalBackup();
+            renderDashboard();
+          } catch (err) {
+            alert('อัปเดตรูปไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+          } finally {
+            showLoader(false);
+            e.target.value = '';
+          }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    function parseLocalDate(d) {
+      if (!d) return null;
+      const s = String(d).trim();
+      const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (isoMatch) {
+        return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+      }
+      const dt = new Date(s);
+      return isNaN(dt) ? null : new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    }
+
+    function fmtDate(d) {
+      if (!d) return '-';
+      const dt = parseLocalDate(d);
+      if (!dt) return String(d).slice(0, 10);
+      return dt.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+    }
+
+    function calcAge(birthDate) {
+      if (!birthDate) return '-';
+      const b = parseLocalDate(birthDate) || new Date(birthDate);
+      const now = new Date();
+      let months = (now.getFullYear() - b.getFullYear()) * 12 + (now.getMonth() - b.getMonth());
+      if (months < 0) return '0 เดือน';
+      const y = Math.floor(months / 12);
+      const m = months % 12;
+      return y > 0 ? (y + ' ขวบ ' + m + ' เดือน') : (m + ' เดือน');
+    }
+
+    function renderCatSelector() {
+      const sel = document.getElementById('catSelector');
+      if (!db.Cats || !db.Cats.length) {
+        document.getElementById('emptyCatState').classList.remove('hidden');
+        document.getElementById('mainDashboard').classList.add('hidden');
+        sel.innerHTML = '<option>ยังไม่มีแมว</option>';
+        return;
+      }
+      document.getElementById('emptyCatState').classList.add('hidden');
+      document.getElementById('mainDashboard').classList.remove('hidden');
+
+      if (!currentCatId || !db.Cats.find(function(c) { return String(c.id) === String(currentCatId); })) {
+        currentCatId = db.Cats[0].id;
+      }
+      sel.innerHTML = db.Cats.map(function(c) {
+        const selected = String(c.id) === String(currentCatId) ? 'selected' : '';
+        return '<option value="' + escapeAttr(c.id) + '" ' + selected + '>' + escapeHtml(c.name) + ' (' + escapeHtml(calcAge(c.birthDate)) + ')</option>';
+      }).join('');
+      renderDashboard();
+    }
+
+    window.selectCat = function(id) {
+      currentCatId = id;
+      renderDashboard();
+    };
+
+    function renderDashboard() {
+      const cat = db.Cats.find(function(c) { return String(c.id) === String(currentCatId); });
+      if (!cat) return;
+
+      const healths = db.Health.filter(function(h) { return String(h.catId) === String(currentCatId); });
+      const weights = db.Weights.filter(function(w) { return String(w.catId) === String(currentCatId); }).sort(function(a, b) { return new Date(a.date) - new Date(b.date); });
+      const expenses = db.Expenses.filter(function(e) { return String(e.catId) === String(currentCatId); });
+      const notes = db.Notes.filter(function(n) { return String(n.catId) === String(currentCatId); }).sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+
+      const latestW = weights.length ? weights[weights.length - 1] : null;
+      const totalExp = expenses.reduce(function(sum, e) { return sum + Number(e.amount || 0); }, 0);
+
+      const avatarBox = document.getElementById('catAvatarBox');
+      const photoSrc = resolvePhotoSrc(cat.photo || cat.photoUrl);
+      const fallbackText = cat.name ? cat.name.slice(0, 6) : '🐱';
+      if (photoSrc) {
+        avatarBox.innerHTML = '<img src="' + escapeAttr(photoSrc) + '" class="w-full h-full object-cover" onerror="this.parentElement.textContent=\'' + escapeAttr(fallbackText) + '\'">';
+      } else {
+        avatarBox.textContent = fallbackText;
+      }
+
+      document.getElementById('catName').textContent = cat.name;
+      document.getElementById('catGender').textContent = cat.gender || '-';
+      document.getElementById('catNeutered').textContent = cat.neutered || 'ทำหมันแล้ว';
+      document.getElementById('catBreedBirth').textContent = 'พันธุ์ ' + (cat.breed || '-') + ' (' + (cat.color || '-') + ') • เกิด ' + fmtDate(cat.birthDate);
+      document.getElementById('catAge').textContent = calcAge(cat.birthDate);
+      document.getElementById('catLatestWeight').textContent = latestW ? (latestW.weight + ' kg') : '-';
+      document.getElementById('catTotalExpense').textContent = totalExp.toLocaleString() + ' บาท';
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const upcoming = healths
+        .map(function(h) {
+          const target = parseLocalDate(h.nextDate);
+          if (!target) return null;
+          const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+          return { item: h, diffDays: diffDays, isOverdue: diffDays < 0 };
+        })
+        .filter(function(entry) { return entry && (entry.isOverdue || entry.diffDays <= 30); })
+        .sort(function(a, b) { return a.diffDays - b.diffDays; });
+
+      const hasOverdue = upcoming.some(function(entry) { return entry.isOverdue; });
+      const upcomingBox = document.getElementById('upcomingBox');
+      const upcomingCountEl = document.getElementById('upcomingCount');
+
+      if (hasOverdue) {
+        upcomingBox.className = 'bg-white rounded-2xl p-5 card-shadow border-l-4 border-red-500';
+        upcomingCountEl.className = 'bg-red-100 text-red-700 text-xs px-2.5 py-0.5 rounded-full font-medium';
+      } else {
+        upcomingBox.className = 'bg-white rounded-2xl p-5 card-shadow border-l-4 border-amber-400';
+        upcomingCountEl.className = 'bg-amber-100 text-amber-800 text-xs px-2.5 py-0.5 rounded-full font-medium';
+      }
+
+      upcomingCountEl.textContent = upcoming.length + ' รายการ';
+      document.getElementById('upcomingList').innerHTML = upcoming.length
+        ? upcoming.map(function(entry) {
+            const u = entry.item;
+            const diffDays = entry.diffDays;
+            const cardClass = entry.isOverdue
+              ? 'border-red-300 bg-red-50'
+              : 'border-orange-100 bg-orange-50/40';
+            const titleClass = entry.isOverdue ? 'font-semibold text-red-800' : 'font-semibold text-stone-800';
+            const dateClass = entry.isOverdue ? 'text-xs text-red-600 font-medium' : 'text-xs text-stone-500';
+            const badgeClass = entry.isOverdue
+              ? 'bg-red-600 text-white'
+              : 'bg-emerald-100 text-emerald-700';
+            const badgeText = diffDays < 0
+              ? ('เลยกำหนด ' + Math.abs(diffDays) + ' วัน')
+              : (diffDays === 0 ? 'ครบกำหนดวันนี้' : ('อีก ' + diffDays + ' วัน'));
+            return '<div class="border ' + cardClass + ' rounded-xl p-3 flex justify-between items-center gap-2">' +
+              '<div><div class="' + titleClass + '">' + escapeHtml(u.title) + '</div><div class="' + dateClass + '">กำหนด: ' + escapeHtml(fmtDate(u.nextDate)) + '</div></div>' +
+              '<span class="' + badgeClass + ' text-xs px-2.5 py-1 rounded-lg font-medium shrink-0">' + escapeHtml(badgeText) + '</span>' +
+            '</div>';
+          }).join('')
+        : '<div class="text-xs text-stone-400">ไม่มีรายการนัดหมายที่กำลังจะมาถึง</div>';
+
+      document.getElementById('overviewHealthList').innerHTML = healths.slice(-3).reverse().map(function(h) {
+        const target = parseLocalDate(h.nextDate);
+        const diffDays = target ? Math.round((target - today) / (1000 * 60 * 60 * 24)) : null;
+        const overdueTag = (diffDays !== null && diffDays < 0)
+          ? ' <span class="text-red-600 font-semibold">(เลยกำหนด ' + Math.abs(diffDays) + ' วัน)</span>'
+          : '';
+        return '<div class="flex justify-between items-center border-b border-stone-100 pb-1.5">' +
+          '<div><div class="font-medium text-stone-800">' + escapeHtml(h.title) + overdueTag + '</div><div class="text-[11px] text-stone-400">' + escapeHtml(fmtDate(h.date)) + '</div></div>' +
+          '<span class="text-[11px] bg-orange-100 text-orange-700 px-2 py-0.5 rounded-md shrink-0">' + escapeHtml(h.type) + '</span>' +
+        '</div>';
+      }).join('') || '<div class="text-stone-400">ยังไม่มีข้อมูลสุขภาพ</div>';
+
+      document.getElementById('overviewWeightVal').textContent = latestW ? (latestW.weight + ' กก.') : '-';
+      document.getElementById('overviewWeightDate').textContent = latestW ? ('อัปเดตเมื่อ ' + fmtDate(latestW.date)) : 'ยังไม่มีบันทึกน้ำหนัก';
+      document.getElementById('overviewExpenseVal').textContent = totalExp.toLocaleString() + ' บาท';
+
+      document.getElementById('fullHealthList').innerHTML = healths.slice().reverse().map(function(h) {
+        const target = parseLocalDate(h.nextDate);
+        const diffDays = target ? Math.round((target - today) / (1000 * 60 * 60 * 24)) : null;
+        const isOverdue = diffDays !== null && diffDays < 0;
+        const rowClass = isOverdue ? 'border-red-300 bg-red-50/70' : 'border-stone-200';
+        let statusBadge = '';
+        if (diffDays !== null) {
+          if (diffDays < 0) {
+            statusBadge = '<span class="ml-2 text-xs bg-red-600 text-white px-2 py-0.5 rounded-md font-medium">เลยกำหนด ' + Math.abs(diffDays) + ' วัน</span>';
+          } else if (diffDays === 0) {
+            statusBadge = '<span class="ml-2 text-xs bg-amber-500 text-white px-2 py-0.5 rounded-md font-medium">ครบกำหนดวันนี้</span>';
+          } else {
+            statusBadge = '<span class="ml-2 text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-md">อีก ' + diffDays + ' วัน</span>';
+          }
+        }
+        return '<div class="border ' + rowClass + ' rounded-xl p-3.5 flex justify-between items-center">' +
+          '<div>' +
+            '<span class="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded-md mr-2">' + escapeHtml(h.type) + '</span>' +
+            '<span class="font-semibold text-sm">' + escapeHtml(h.title) + '</span>' +
+            statusBadge +
+            '<div class="text-xs text-stone-500 mt-1">วันที่: ' + escapeHtml(fmtDate(h.date)) + (h.nextDate ? ' • นัดถัดไป: <span class="' + (isOverdue ? 'text-red-600 font-semibold' : '') + '">' + escapeHtml(fmtDate(h.nextDate)) + '</span>' : '') + (h.note ? ' • ' + escapeHtml(h.note) : '') + '</div>' +
+          '</div>' +
+          '<button type="button" onclick="deleteItem(\'Health\',\'' + escapeAttr(h.id) + '\')" class="text-xs text-red-400 hover:text-red-600 shrink-0 ml-2">ลบ</button>' +
+        '</div>';
+      }).join('') || '<p class="text-sm text-stone-400">ยังไม่มีประวัติสุขภาพ</p>';
+
+      document.getElementById('fullWeightList').innerHTML = weights.slice().reverse().map(function(w) {
+        return '<div class="border rounded-xl px-4 py-2.5 flex justify-between items-center text-sm">' +
+          '<span>' + escapeHtml(fmtDate(w.date)) + '</span>' +
+          '<span class="font-bold text-orange-600">' + escapeHtml(w.weight) + ' กก.</span>' +
+          '<button type="button" onclick="deleteItem(\'Weights\',\'' + escapeAttr(w.id) + '\')" class="text-xs text-red-400 hover:text-red-600">ลบ</button>' +
+        '</div>';
+      }).join('');
+
+      renderWeightChart(weights);
+
+      document.getElementById('fullExpenseList').innerHTML = expenses.slice().reverse().map(function(e) {
+        return '<div class="border rounded-xl p-3.5 flex justify-between items-center text-sm">' +
+          '<div>' +
+            '<span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md mr-2">' + escapeHtml(e.category) + '</span>' +
+            '<span class="font-medium">' + escapeHtml(e.title) + '</span>' +
+            '<div class="text-xs text-stone-400 mt-0.5">' + escapeHtml(fmtDate(e.date)) + '</div>' +
+          '</div>' +
+          '<div class="flex items-center gap-3">' +
+            '<span class="font-bold text-stone-800">' + Number(e.amount).toLocaleString() + ' บาท</span>' +
+            '<button type="button" onclick="deleteItem(\'Expenses\',\'' + escapeAttr(e.id) + '\')" class="text-xs text-red-400 hover:text-red-600">ลบ</button>' +
+          '</div>' +
+        '</div>';
+      }).join('') || '<p class="text-sm text-stone-400">ยังไม่มีรายการค่าใช้จ่าย</p>';
+
+      document.getElementById('fullDiaryList').innerHTML = notes.map(function(n) {
+        return '<div class="border rounded-xl p-4 bg-orange-50/30">' +
+          '<div class="flex justify-between items-center mb-1.5">' +
+            '<span class="text-sm font-semibold">' + escapeHtml(n.mood) + '</span>' +
+            '<div class="flex items-center gap-2">' +
+              '<span class="text-xs text-stone-400">' + escapeHtml(fmtDate(n.date)) + '</span>' +
+              '<button type="button" onclick="deleteItem(\'Notes\',\'' + escapeAttr(n.id) + '\')" class="text-xs text-red-400 hover:text-red-600">ลบ</button>' +
+            '</div>' +
+          '</div>' +
+          '<p class="text-sm text-stone-700">' + escapeHtml(n.detail) + '</p>' +
+        '</div>';
+      }).join('') || '<p class="text-sm text-stone-400">ยังไม่มีบันทึกประจำวัน</p>';
+
+      document.getElementById('manageCatList').innerHTML = db.Cats.map(function(c) {
+        return '<div class="border rounded-xl p-3.5 flex justify-between items-center text-sm">' +
+          '<div>' +
+            '<span class="font-bold text-stone-800">' + escapeHtml(c.name) + '</span>' +
+            '<span class="text-xs text-stone-500 ml-2">(' + escapeHtml(c.breed) + ' • ' + escapeHtml(c.gender) + ' • ' + escapeHtml(c.neutered || 'ทำหมันแล้ว') + ')</span>' +
+          '</div>' +
+          '<button type="button" onclick="deleteCat(\'' + escapeAttr(c.id) + '\')" class="text-xs text-red-400 hover:text-red-600">ลบโปรไฟล์</button>' +
+        '</div>';
+      }).join('');
+    }
+
+    function renderWeightChart(weights) {
+      const ctx = document.getElementById('weightChart');
+      if (weightChartInstance) weightChartInstance.destroy();
+      weightChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: weights.map(function(w) { return fmtDate(w.date); }),
+          datasets: [{
+            label: 'น้ำหนัก (กก.)',
+            data: weights.map(function(w) { return Number(w.weight); }),
+            borderColor: '#F97316',
+            backgroundColor: 'rgba(249, 115, 22, 0.15)',
+            tension: 0.35,
+            fill: true,
+            pointRadius: 5
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    window.switchTab = function(tab) {
+      ['overview', 'health', 'weight', 'expense', 'diary', 'manage'].forEach(function(t) {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        if (t === tab) {
+          btn.className = 'tab-btn shrink-0 bg-orange-500 text-white px-4 py-2 rounded-xl text-sm font-medium shadow-xs';
+        } else {
+          btn.className = 'tab-btn shrink-0 bg-white text-stone-600 hover:bg-orange-50 px-4 py-2 rounded-xl text-sm font-medium border border-orange-100';
+        }
+      });
+    };
+
+    window.openModal = function(id) {
+      document.getElementById(id).classList.remove('hidden');
+      document.getElementById(id).classList.add('flex');
+    };
+
+    window.closeModal = function(id) {
+      document.getElementById(id).classList.add('hidden');
+      document.getElementById(id).classList.remove('flex');
+    };
+
+    async function saveRecordToFirestore(collectionName, recordObj, modalId, formEl) {
+      if (!currentUser || !currentUser.uid) return;
+      showLoader(true, 'กำลังบันทึกข้อมูล...');
+      try {
+        if (isFirebaseReady && !isOfflineMode) {
+          await setDoc(doc(dbFirestore, collectionName, String(recordObj.id)), recordObj);
+        }
+        db[collectionName].push(recordObj);
+        saveLocalBackup();
+        if (collectionName === 'Cats') {
+          currentCatId = recordObj.id;
+          renderCatSelector();
+        } else {
+          renderDashboard();
+        }
+        if (modalId) closeModal(modalId);
+        if (formEl) formEl.reset();
+      } catch (err) {
+        alert('บันทึกไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    window.deleteItem = async function(collectionName, id) {
+      if (!confirm('ต้องการลบรายการนี้ใช่ไหม?')) return;
+      showLoader(true, 'กำลังลบข้อมูล...');
+      try {
+        if (isFirebaseReady && !isOfflineMode) {
+          await deleteDoc(doc(dbFirestore, collectionName, String(id)));
+        }
+        db[collectionName] = db[collectionName].filter(function(item) { return String(item.id) !== String(id); });
+        saveLocalBackup();
+        renderDashboard();
+      } catch (err) {
+        alert('ลบไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+      } finally {
+        showLoader(false);
+      }
+    };
+
+    window.deleteCat = async function(catId) {
+      if (!confirm('ต้องการลบโปรไฟล์แมวตัวนี้และข้อมูลทั้งหมดของน้องใช่ไหม?')) return;
+      showLoader(true, 'กำลังลบโปรไฟล์น้องแมว...');
+      try {
+        if (isFirebaseReady && !isOfflineMode) {
+          await deleteDoc(doc(dbFirestore, 'Cats', String(catId)));
+          const relatedCols = ['Health', 'Weights', 'Expenses', 'Notes'];
+          for (const colName of relatedCols) {
+            const targets = db[colName].filter(function(row) { return String(row.catId) === String(catId); });
+            for (const row of targets) {
+              await deleteDoc(doc(dbFirestore, colName, String(row.id)));
+            }
+          }
+        }
+        db.Cats = db.Cats.filter(function(c) { return String(c.id) !== String(catId); });
+        db.Health = db.Health.filter(function(h) { return String(h.catId) !== String(catId); });
+        db.Weights = db.Weights.filter(function(w) { return String(w.catId) !== String(catId); });
+        db.Expenses = db.Expenses.filter(function(e) { return String(e.catId) !== String(catId); });
+        db.Notes = db.Notes.filter(function(n) { return String(n.catId) !== String(catId); });
+        saveLocalBackup();
+        renderCatSelector();
+      } catch (err) {
+        alert('ลบไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+      } finally {
+        showLoader(false);
+      }
+    };
+
+    window.submitCat = function(e) {
+      e.preventDefault();
+      const record = {
+        id: 'CAT_' + Date.now(),
+        uid: currentUser.uid,
+        name: document.getElementById('inCatName').value.trim(),
+        breed: document.getElementById('inCatBreed').value.trim(),
+        gender: document.getElementById('inCatGender').value,
+        neutered: document.getElementById('inCatNeutered').value,
+        birthDate: document.getElementById('inCatBirth').value,
+        color: document.getElementById('inCatColor').value.trim(),
+        photo: '',
+        photoUrl: ''
+      };
+      saveRecordToFirestore('Cats', record, 'catModal', e.target);
+    };
+
+    window.submitHealth = function(e) {
+      e.preventDefault();
+      const record = {
+        id: 'HL_' + Date.now(),
+        uid: currentUser.uid,
+        catId: currentCatId,
+        type: document.getElementById('inHealthType').value,
+        title: document.getElementById('inHealthTitle').value.trim(),
+        date: document.getElementById('inHealthDate').value,
+        nextDate: document.getElementById('inHealthNext').value,
+        note: document.getElementById('inHealthNote').value.trim()
+      };
+      saveRecordToFirestore('Health', record, 'healthModal', e.target);
+    };
+
+    window.submitWeight = function(e) {
+      e.preventDefault();
+      const record = {
+        id: 'WT_' + Date.now(),
+        uid: currentUser.uid,
+        catId: currentCatId,
+        date: document.getElementById('inWeightDate').value,
+        weight: Number(document.getElementById('inWeightVal').value)
+      };
+      saveRecordToFirestore('Weights', record, 'weightModal', e.target);
+    };
+
+    window.submitExpense = function(e) {
+      e.preventDefault();
+      const record = {
+        id: 'EX_' + Date.now(),
+        uid: currentUser.uid,
+        catId: currentCatId,
+        category: document.getElementById('inExpCat').value,
+        title: document.getElementById('inExpTitle').value.trim(),
+        amount: Number(document.getElementById('inExpAmount').value),
+        date: document.getElementById('inExpDate').value
+      };
+      saveRecordToFirestore('Expenses', record, 'expenseModal', e.target);
+    };
+
+    window.submitDiary = function(e) {
+      e.preventDefault();
+      const record = {
+        id: 'NT_' + Date.now(),
+        uid: currentUser.uid,
+        catId: currentCatId,
+        mood: document.getElementById('inDiaryMood').value,
+        date: document.getElementById('inDiaryDate').value,
+        detail: document.getElementById('inDiaryDetail').value.trim()
+      };
+      saveRecordToFirestore('Notes', record, 'diaryModal', e.target);
+    };
+
+    if (isFirebaseReady && auth) {
+      onAuthStateChanged(auth, function(user) {
+        if (user) {
+          isOfflineMode = false;
+          currentUser = { uid: user.uid, email: user.email || '' };
+          if (currentUser.email) {
+            localStorage.setItem(LAST_EMAIL_KEY, currentUser.email);
+          }
+          document.getElementById('authScreen').classList.add('hidden');
+          document.getElementById('appScreen').classList.remove('hidden');
+          document.getElementById('userEmailLabel').textContent = currentUser.email || '-';
+          window.syncServerData();
+        } else if (!isOfflineMode) {
+          currentUser = null;
+          document.getElementById('appScreen').classList.add('hidden');
+          document.getElementById('authScreen').classList.remove('hidden');
+        }
+      });
+    }
+  </script>
+</body>
+</html>
