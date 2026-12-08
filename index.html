@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cat Care & Health Tracker - สมุดบันทึกน้องแมว</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="cat-icon.png" />
+  <link rel="icon" type="image/png" href="cat-icon.png" />
+  <meta name="theme-color" content="#f97316" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Cat Care" />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #fff7ed; color: #1f2937; min-height: 100vh; }
+    .container { max-width: 720px; margin: 0 auto; padding: 20px 16px 64px; }
+    .card { background: #ffffff; border-radius: 20px; padding: 24px; box-shadow: 0 10px 30px rgba(234, 88, 12, 0.08); margin-bottom: 18px; }
+    .center { text-align: center; }
+    .logo { width: 76px; height: 76px; border-radius: 20px; object-fit: cover; margin: 0 auto 12px; display: block; box-shadow: 0 6px 18px rgba(249, 115, 22, 0.25); }
+    h1 { margin: 6px 0; font-size: 1.5rem; color: #111827; }
+    .subtitle { margin: 0 0 20px; color: #6b7280; font-size: 0.95rem; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: #ffedd5; padding: 6px; border-radius: 14px; margin-bottom: 18px; }
+    .tab-btn { border: none; background: transparent; padding: 10px; border-radius: 10px; font-weight: 600; cursor: pointer; color: #9a3412; }
+    .tab-btn.active { background: #ffffff; color: #ea580c; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 6px; color: #374151; }
+    input, select, textarea { width: 100%; padding: 12px 14px; border: 1px solid #e5e7eb; border-radius: 12px; font-size: 1rem; margin-bottom: 14px; background: #fafafa; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #fb923c; border-color: #fb923c; background: #fff; }
+    .btn-primary { width: 100%; border: none; background: linear-gradient(135deg, #fb923c, #ea580c); color: #fff; padding: 13px 18px; border-radius: 14px; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    .btn-secondary { border: 1px solid #fed7aa; background: #fff7ed; color: #c2410c; padding: 9px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    .btn-danger { border: none; background: #fee2e2; color: #b91c1c; padding: 7px 12px; border-radius: 9px; font-weight: 600; cursor: pointer; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .badge { display: inline-block; background: #ffedd5; color: #c2410c; padding: 5px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+    .note-item { border: 1px solid #ffedd5; background: #fffaf5; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .note-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .note-title { font-weight: 700; color: #111827; }
+    .note-meta { font-size: 0.85rem; color: #6b7280; margin-top: 4px; }
+    .note-body { margin-top: 8px; white-space: pre-wrap; color: #374151; }
+    .msg { margin-top: 12px; font-size: 0.9rem; text-align: center; min-height: 20px; }
+    .err { color: #dc2626; }
+    .ok { color: #15803d; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- หน้าเข้าสู่ระบบ / สมัครสมาชิก -->
+    <div id="authSection" class="card">
+      <div class="center">
+        <img src="cat-icon.png" alt="Cat Care Icon" class="logo" />
+        <h1>Cat Care &amp; Health Tracker - สมุดบันทึกน้องแมว</h1>
+        <p class="subtitle">สมุดบันทึกประจำตัวน้องแมวสุดที่รัก • ซิงก์ข้อมูลทุกอุปกรณ์</p>
+      </div>
+
+      <div class="tabs">
+        <button id="tabLogin" type="button" class="tab-btn active">เข้าสู่ระบบ</button>
+        <button id="tabRegister" type="button" class="tab-btn">ลงทะเบียนฟรี</button>
+      </div>
+
+      <form id="loginForm">
+        <label for="loginEmail">อีเมล (Email)</label>
+        <input id="loginEmail" type="email" placeholder="example@email.com" required />
+
+        <label for="loginPassword">รหัสผ่าน</label>
+        <input id="loginPassword" type="password" placeholder="กรอกรหัสผ่านของคุณ" required />
+
+        <button type="submit" class="btn-primary">เข้าสู่ระบบ</button>
+      </form>
+
+      <form id="registerForm" class="hidden">
+        <label for="regName">ชื่อผู้ใช้งาน / ชื่อเล่น</label>
+        <input id="regName" type="text" placeholder="เช่น อาร์ต" required />
+
+        <label for="regEmail">อีเมล (Email)</label>
+        <input id="regEmail" type="email" placeholder="example@email.com" required />
+
+        <label for="regPassword">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
+        <input id="regPassword" type="password" minlength="6" placeholder="ตั้งรหัสผ่านอย่างน้อย 6 ตัวอักษร" required />
+
+        <button type="submit" class="btn-primary">ลงทะเบียนฟรี</button>
+      </form>
+
+      <div id="authMsg" class="msg"></div>
+      <p class="subtitle center" style="margin-top:16px; margin-bottom:0; font-size:0.85rem;">
+        ข้อมูลทั้งหมดเชื่อมต่อกับฐานข้อมูลกลาง เปิดดูตรงกันทั้งมือถือและคอมพิวเตอร์
+      </p>
+    </div>
+
+    <!-- หน้าใช้งานหลักหลังล็อกอิน -->
+    <div id="appSection" class="hidden">
+      <div class="card">
+        <div class="topbar">
+          <div>
+            <span id="userBadge" class="badge">กำลังโหลดบัญชี...</span>
+            <h1 style="margin-top:8px;">สมุดบันทึกน้องแมว</h1>
+          </div>
+          <button id="logoutBtn" type="button" class="btn-secondary">ออกจากระบบ</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0; font-size:1.15rem;">เพิ่มบันทึกใหม่</h2>
+        <form id="noteForm">
+          <label for="catName">ชื่อน้องแมว</label>
+          <input id="catName" type="text" placeholder="เช่น น้องส้ม / น้องถุงเงิน" required />
+
+          <label for="category">หมวดหมู่</label>
+          <select id="category">
+            <option value="สุขภาพ / วัคซีน">สุขภาพ / วัคซีน</option>
+            <option value="น้ำหนัก / อาหาร">น้ำหนัก / อาหาร</option>
+            <option value="ค่าใช้จ่าย / ของใช้">ค่าใช้จ่าย / ของใช้</option>
+            <option value="ไดอารี่ / พฤติกรรม">ไดอารี่ / พฤติกรรม</option>
+          </select>
+
+          <label for="noteDetail">รายละเอียดบันทึก</label>
+          <textarea id="noteDetail" rows="3" placeholder="เช่น ชั่งน้ำหนักได้ 4.2 กก. กินอาหารเม็ดปกติ อึเป็นก้อนดี" required></textarea>
+
+          <button type="submit" class="btn-primary">บันทึกลงฐานข้อมูล</button>
+        </form>
+        <div id="appMsg" class="msg"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0; font-size:1.15rem;">รายการบันทึกทั้งหมด</h2>
+        <div id="notesList">กำลังโหลดข้อมูล...</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged,
+      updateProfile
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      query,
+      where,
+      orderBy,
+      onSnapshot,
+      deleteDoc,
+      doc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBcuej-TzQbASLcQR06dbjeceQXERL54A8",
+      authDomain: "meow-note-v2.firebaseapp.com",
+      projectId: "meow-note-v2",
+      storageBucket: "meow-note-v2.firebasestorage.app",
+      messagingSenderId: "115883229157",
+      appId: "1:115883229157:web:73af6d3a06201efcf0f90c",
+      measurementId: "G-0TX7F169T1"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const authSection = document.getElementById("authSection");
+    const appSection = document.getElementById("appSection");
+    const tabLogin = document.getElementById("tabLogin");
+    const tabRegister = document.getElementById("tabRegister");
+    const loginForm = document.getElementById("loginForm");
+    const registerForm = document.getElementById("registerForm");
+    const authMsg = document.getElementById("authMsg");
+    const appMsg = document.getElementById("appMsg");
+    const userBadge = document.getElementById("userBadge");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const noteForm = document.getElementById("noteForm");
+    const notesList = document.getElementById("notesList");
+
+    let unsubscribeNotes = null;
+
+    function setMsg(el, text, isErr = false) {
+      el.textContent = text;
+      el.className = "msg " + (isErr ? "err" : "ok");
+    }
+
+    tabLogin.addEventListener("click", () => {
+      tabLogin.classList.add("active");
+      tabRegister.classList.remove("active");
+      loginForm.classList.remove("hidden");
+      registerForm.classList.add("hidden");
+      setMsg(authMsg, "");
+    });
+
+    tabRegister.addEventListener("click", () => {
+      tabRegister.classList.add("active");
+      tabLogin.classList.remove("active");
+      registerForm.classList.remove("hidden");
+      loginForm.classList.add("hidden");
+      setMsg(authMsg, "");
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setMsg(authMsg, "กำลังเข้าสู่ระบบ...");
+      try {
+        await signInWithEmailAndPassword(
+          auth,
+          document.getElementById("loginEmail").value.trim(),
+          document.getElementById("loginPassword").value
+        );
+        setMsg(authMsg, "");
+      } catch (err) {
+        setMsg(authMsg, "เข้าสู่ระบบไม่สำเร็จ: " + err.message, true);
+      }
+    });
+
+    registerForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setMsg(authMsg, "กำลังสร้างบัญชี...");
+      try {
+        const name = document.getElementById("regName").value.trim();
+        const cred = await createUserWithEmailAndPassword(
+          auth,
+          document.getElementById("regEmail").value.trim(),
+          document.getElementById("regPassword").value
+        );
+        if (name) {
+          await updateProfile(cred.user, { displayName: name });
+        }
+        setMsg(authMsg, "สมัครสมาชิกสำเร็จ!");
+      } catch (err) {
+        setMsg(authMsg, "สมัครสมาชิกไม่สำเร็จ: " + err.message, true);
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      await signOut(auth);
+    });
+
+    noteForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const user = auth.currentUser;
+      if (!user) return;
+      setMsg(appMsg, "กำลังบันทึก...");
+      try {
+        await addDoc(collection(db, "catNotes"), {
+          uid: user.uid,
+          catName: document.getElementById("catName").value.trim(),
+          category: document.getElementById("category").value,
+          detail: document.getElementById("noteDetail").value.trim(),
+          createdAt: serverTimestamp()
+        });
+        noteForm.reset();
+        setMsg(appMsg, "บันทึกเรียบร้อยแล้ว");
+      } catch (err) {
+        setMsg(appMsg, "บันทึกไม่สำเร็จ: " + err.message, true);
+      }
+    });
+
+    function renderNotes(docs) {
+      if (!docs.length) {
+        notesList.innerHTML = '<p class="subtitle">ยังไม่มีรายการบันทึก ลองเพิ่มรายการแรกด้านบนได้เลยครับ</p>';
+        return;
+      }
+      notesList.innerHTML = docs.map((d) => {
+        const data = d.data();
+        const dateStr = data.createdAt?.toDate
+          ? data.createdAt.toDate().toLocaleString("th-TH")
+          : "กำลังซิงก์เวลา...";
+        return `
+          <div class="note-item">
+            <div class="note-head">
+              <div>
+                <div class="note-title">${escapeHtml(data.catName)} • ${escapeHtml(data.category)}</div>
+                <div class="note-meta">${escapeHtml(dateStr)}</div>
+              </div>
+              <button type="button" class="btn-danger" data-id="${d.id}">ลบ</button>
+            </div>
+            <div class="note-body">${escapeHtml(data.detail)}</div>
+          </div>
+        `;
+      }).join("");
+
+      notesList.querySelectorAll(".btn-danger").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.getAttribute("data-id");
+          await deleteDoc(doc(db, "catNotes", id));
+        });
+      });
+    }
+
+    function escapeHtml(str = "") {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (unsubscribeNotes) {
+        unsubscribeNotes();
+        unsubscribeNotes = null;
+      }
+      if (user) {
+        authSection.classList.add("hidden");
+        appSection.classList.remove("hidden");
+        userBadge.textContent = "บัญชี: " + (user.displayName || user.email);
+
+        const q = query(
+          collection(db, "catNotes"),
+          where("uid", "==", user.uid),
+          orderBy("createdAt", "desc")
+        );
+        unsubscribeNotes = onSnapshot(q, (snap) => {
+          renderNotes(snap.docs);
+        }, (err) => {
+          notesList.innerHTML = `<p class="err">โหลดข้อมูลไม่สำเร็จ: ${escapeHtml(err.message)}</p>`;
+        });
+      } else {
+        appSection.classList.add("hidden");
+        authSection.classList.remove("hidden");
+        notesList.innerHTML = "";
+      }
+    });
+  </script>
+</body>
+</html>
