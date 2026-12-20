@@ -9,7 +9,7 @@ HTML
   <!-- ตั้งค่าชื่อแอปและโหมดเต็มจอบน iOS และ Android -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="สมุดบันทึกแมว">
+  <meta name="apple-mobile-web-app-title" content="สมุดบันทึกสัตว์เลี้ยง">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#F97316">
 
@@ -20,13 +20,13 @@ HTML
 
   <!-- Open Graph Meta Tags: รูปปกและข้อความสำหรับแชร์ลิงก์ -->
   <meta property="og:title" content="Pet Health & Care Management System - สมุดบันทึกสุขภาพและดูแลสัตว์เลี้ยง">
-  <meta property="og:description" content="สมุดบันทึกสุขภาพน้องแมวออนไลน์ บันทึกวัคซีน น้ำหนัก ค่าใช้จ่าย และไดอารี่น้องแมว ซิงก์ข้อมูลได้ทุกอุปกรณ์">
+  <meta property="og:description" content="สมุดบันทึกสุขภาพสัตว์เลี้ยงออนไลน์ บันทึกวัคซีน น้ำหนัก ค่าใช้จ่าย และไดอารี่สัตว์เลี้ยง ซิงก์ข้อมูลได้ทุกอุปกรณ์">
   <meta property="og:image" content="https://meow-note-th.github.io/cat-care-health-tracker/cat-icon.png">
   <meta property="og:url" content="https://meow-note-th.github.io/cat-care-health-tracker/">
   <meta property="og:type" content="website">
 
-  <meta name="description" content="สมุดบันทึกสุขภาพน้องแมวออนไลน์ ฟรี บันทึกวัคซีน ถ่ายพยาธิ น้ำหนัก ค่าใช้จ่าย และไดอารี่น้องแมว">
-  <meta name="keywords" content="สมุดบันทึกน้องแมว, บันทึกสุขภาพแมว, ตารางวัคซีนแมว, บันทึกน้ำหนักแมว">
+  <meta name="description" content="สมุดบันทึกสุขภาพสัตว์เลี้ยงออนไลน์ ฟรี บันทึกวัคซีน ถ่ายพยาธิ น้ำหนัก ค่าใช้จ่าย และไดอารี่สัตว์เลี้ยง">
+  <meta name="keywords" content="สมุดบันทึกสัตว์เลี้ยง, บันทึกสุขสัตว์เลี้ยง, ตารางวัคซีนสัตว์เลี้ยง, บันทึกน้ำหนักสัตว์เลี้ยง">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -68,7 +68,7 @@ HTML
           </svg>
         </div>
         <h1 class="text-xl font-bold text-stone-800">Pet Health & Care Management System - สมุดบันทึกสุขภาพและดูแลสัตว์เลี้ยง</h1>
-        <p class="text-xs text-stone-500 mt-1">สมุดบันทึกประจำตัวน้องแมวสุดที่รัก • ซิงก์ข้อมูลทุกอุปกรณ์</p>
+        <p class="text-xs text-stone-500 mt-1">สมุดบันทึกประจำตัวสัตว์เลี้ยงสุดที่รัก • ซิงก์ข้อมูลทุกอุปกรณ์</p>
       </div>
 
       <div class="grid grid-cols-2 gap-2 bg-orange-50 p-1 rounded-xl mb-5 text-sm font-medium">
@@ -93,7 +93,7 @@ HTML
       <form id="registerForm" onsubmit="handleRegister(event)" class="hidden space-y-3.5 text-sm">
         <div>
           <label class="text-xs text-stone-600 block mb-1">ชื่อเล่น / ชื่อทาสแมว</label>
-          <input required id="regName" placeholder="เช่น ทาสแมวส้ม" class="w-full border border-orange-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-orange-400">
+          <input required id="regName" placeholder="เช่น สัตว์เลี้ยงทาสแมวส้ม" class="w-full border border-orange-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-orange-400">
         </div>
         <div>
           <label class="text-xs text-stone-600 block mb-1">อีเมลสำหรับลงทะเบียน</label>
@@ -155,8 +155,8 @@ HTML
 
     <div id="emptyCatState" class="hidden bg-white rounded-3xl p-10 text-center card-shadow border border-orange-100">
       <div class="text-5xl mb-3">🐱</div>
-      <h2 class="text-lg font-bold text-stone-800 mb-1">ยังไม่มีข้อมูลน้องแมว</h2>
-      <p class="text-sm text-stone-500 mb-4">เริ่มต้นด้วยการเพิ่มโปรไฟล์น้องแมวตัวแรกของคุณเลย!</p>
+      <h2 class="text-lg font-bold text-stone-800 mb-1">ยังไม่มีข้อมูลสัตว์เลี้ยง</h2>
+      <p class="text-sm text-stone-500 mb-4">เริ่มต้นด้วยการเพิ่มโปรไฟล์สัตว์เลี้ยงตัวแรกของคุณเลย!</p>
       <button onclick="openModal('catModal')" class="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2.5 rounded-xl text-sm font-medium">+ เพิ่มน้องแมวตัวแรก</button>
     </div>
 
@@ -200,7 +200,7 @@ HTML
         <button onclick="switchTab('weight')" id="tab-weight" class="tab-btn shrink-0 bg-white text-stone-600 hover:bg-orange-50 px-4 py-2 rounded-xl text-sm font-medium border border-orange-100">บันทึกน้ำหนัก</button>
         <button onclick="switchTab('expense')" id="tab-expense" class="tab-btn shrink-0 bg-white text-stone-600 hover:bg-orange-50 px-4 py-2 rounded-xl text-sm font-medium border border-orange-100">ค่าใช้จ่าย</button>
         <button onclick="switchTab('diary')" id="tab-diary" class="tab-btn shrink-0 bg-white text-stone-600 hover:bg-orange-50 px-4 py-2 rounded-xl text-sm font-medium border border-orange-100">ไดอารี่</button>
-        <button onclick="switchTab('manage')" id="tab-manage" class="tab-btn shrink-0 bg-white text-stone-600 hover:bg-orange-50 px-4 py-2 rounded-xl text-sm font-medium border border-orange-100">จัดการแมว</button>
+        <button onclick="switchTab('manage')" id="tab-manage" class="tab-btn shrink-0 bg-white text-stone-600 hover:bg-orange-50 px-4 py-2 rounded-xl text-sm font-medium border border-orange-100">จัดการสัตว์เลี้ยง</button>
       </div>
 
       <div id="view-overview" class="space-y-6">
@@ -289,8 +289,8 @@ HTML
 
       <div id="view-manage" class="hidden bg-white rounded-2xl p-6 card-shadow">
         <div class="flex justify-between items-center mb-4">
-          <h3 class="font-bold text-stone-800">รายชื่อน้องแมวทั้งหมดในบัญชีนี้</h3>
-          <button onclick="openModal('catModal')" class="bg-orange-500 text-white px-4 py-2 rounded-xl text-xs font-medium">+ เพิ่มแมว</button>
+          <h3 class="font-bold text-stone-800">รายชื่อสัตว์เลี้ยงทั้งหมดในบัญชีนี้</h3>
+          <button onclick="openModal('catModal')" class="bg-orange-500 text-white px-4 py-2 rounded-xl text-xs font-medium">+ เพิ่มสัตว์เลี้ยง</button>
         </div>
         <div id="manageCatList" class="space-y-3"></div>
       </div>
@@ -300,9 +300,9 @@ HTML
   <!-- Modals -->
   <div id="catModal" class="fixed inset-0 bg-black/40 z-40 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6">
-      <h3 class="font-bold text-lg mb-4">เพิ่มน้องแมวใหม่</h3>
+      <h3 class="font-bold text-lg mb-4">เพิ่มสัตว์เลี้ยงใหม่</h3>
       <form onsubmit="submitCat(event)" class="space-y-3 text-sm">
-        <input required id="inCatName" placeholder="ชื่อน้องแมว เช่น ส้มจี๊ด" class="w-full border rounded-xl px-3 py-2">
+        <input required id="inCatName" placeholder="ชื่อน้สัตว์เลี้ยง เช่น ส้มจี๊ด" class="w-full border rounded-xl px-3 py-2">
         <input required id="inCatBreed" placeholder="สายพันธุ์ เช่น ไทย / สก็อตติชโฟลด์" class="w-full border rounded-xl px-3 py-2">
         <div class="grid grid-cols-2 gap-2">
           <select id="inCatGender" class="border rounded-xl px-3 py-2">
@@ -579,7 +579,7 @@ HTML
         currentUser = {
           uid: user.uid,
           email: user.email || '',
-          displayName: user.displayName || (user.email ? user.email.split('@')[0] : 'ทาสแมว')
+          displayName: user.displayName || (user.email ? user.email.split('@')[0] : 'สัตว์เลี้ยง')
         };
         document.getElementById('authScreen').classList.add('hidden');
         document.getElementById('appScreen').classList.remove('hidden');
