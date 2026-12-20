@@ -199,7 +199,7 @@
         <button onclick="switchTab('weight')" id="tab-weight" class="tab-btn shrink-0 bg-white text-stone-600 hover:bg-orange-50 px-4 py-2 rounded-xl text-sm font-medium border border-orange-100">บันทึกน้ำหนัก</button>
         <button onclick="switchTab('expense')" id="tab-expense" class="tab-btn shrink-0 bg-white text-stone-600 hover:bg-orange-50 px-4 py-2 rounded-xl text-sm font-medium border border-orange-100">ค่าใช้จ่าย</button>
         <button onclick="switchTab('diary')" id="tab-diary" class="tab-btn shrink-0 bg-white text-stone-600 hover:bg-orange-50 px-4 py-2 rounded-xl text-sm font-medium border border-orange-100">ไดอารี่</button>
-        <button onclick="switchTab('manage')" id="tab-manage" class="tab-btn shrink-0 bg-white text-stone-600 hover:bg-orange-50 px-4 py-2 rounded-xl text-sm font-medium border border-orange-100">จัดการแมว</button>
+        <button onclick="switchTab('manage')" id="tab-manage" class="tab-btn shrink-0 bg-white text-stone-600 hover:bg-orange-50 px-4 py-2 rounded-xl text-sm font-medium border border-orange-100">จัดการสัตว์เลี้ยง</button>
       </div>
 
       <div id="view-overview" class="space-y-6">
@@ -301,8 +301,19 @@
     <div class="bg-white rounded-2xl max-w-md w-full p-6">
       <h3 class="font-bold text-lg mb-4">เพิ่มสัตว์เลี้ยงใหม่</h3>
       <form onsubmit="submitCat(event)" class="space-y-3 text-sm">
-        <input required id="inCatName" placeholder="ชื่อสัตว์เลี้ยง เช่น ส้มจี๊ด" class="w-full border rounded-xl px-3 py-2">
-        <input required id="inCatBreed" placeholder="สายพันธุ์ เช่น ไทย / สก็อตติชโฟลด์" class="w-full border rounded-xl px-3 py-2">
+        <div>
+          <label class="text-xs text-stone-500 block mb-1">ประเภทสัตว์เลี้ยง</label>
+          <select id="inCatSpecies" onchange="toggleOtherSpecies(this.value)" class="w-full border rounded-xl px-3 py-2">
+            <option value="หมา">หมา</option>
+            <option value="แมว" selected>สัตว์เลี้ยง</option>
+            <option value="อื่นๆ">อื่นๆ</option>
+          </select>
+        </div>
+        <div id="otherSpeciesBox" class="hidden">
+          <input id="inCatSpeciesOther" placeholder="ระบุประเภทสัตว์เลี้ยง เช่น กระต่าย / นก / แฮมสเตอร์" class="w-full border rounded-xl px-3 py-2">
+        </div>
+        <input required id="inCatName" placeholder="ชื่อสัตว์เลี้ยง เช่น พริ้งกี้ / โชกุน" class="w-full border rounded-xl px-3 py-2">
+        <input required id="inCatBreed" placeholder="สายพันธุ์ เช่น ไทย / โกลเด้น / สก็อตติชโฟลด์" class="w-full border rounded-xl px-3 py-2">
         <div class="grid grid-cols-2 gap-2">
           <select id="inCatGender" class="border rounded-xl px-3 py-2">
             <option value="ตัวผู้">ตัวผู้</option>
@@ -315,7 +326,7 @@
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div><label class="text-xs text-stone-500">วันเกิด</label><input required type="date" id="inCatBirth" class="w-full border rounded-xl px-3 py-2"></div>
-          <div><label class="text-xs text-stone-500">สีขน</label><input id="inCatColor" placeholder="เช่น ส้มซ่า" class="w-full border rounded-xl px-3 py-2"></div>
+          <div><label class="text-xs text-stone-500">สีขน/สีตัว</label><input id="inCatColor" placeholder="เช่น ลายสลิท / น้ำตาล" class="w-full border rounded-xl px-3 py-2"></div>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('catModal')" class="px-4 py-2 rounded-xl bg-stone-100">ยกเลิก</button>
@@ -491,6 +502,29 @@
         )
       ]);
     }
+
+    function getSpeciesLabel(cat) {
+      const sp = String((cat && cat.species) || '').trim();
+      return sp || 'สัตว์เลี้ยง';
+    }
+
+    function getSpeciesEmoji(cat) {
+      const sp = getSpeciesLabel(cat);
+      if (sp.includes('หมา') || sp.includes('สุนัข')) return '🐶';
+      if (sp.includes('สัตว์เลี้ยง')) return '🐱';
+      if (sp.includes('กระต่าย')) return '🐰';
+      if (sp.includes('นก')) return '🐦';
+      return '🐾';
+    }
+
+    window.toggleOtherSpecies = function(val) {
+      const box = document.getElementById('otherSpeciesBox');
+      const inp = document.getElementById('inCatSpeciesOther');
+      const isOther = val === 'อื่นๆ';
+      box.classList.toggle('hidden', !isOther);
+      inp.required = isOther;
+      if (!isOther) inp.value = '';
+    };
 
     function resolvePhotoSrc(rawUrl) {
       const val = String(rawUrl || '').trim();
@@ -748,7 +782,7 @@
       }
       sel.innerHTML = db.Cats.map(c => {
         const selected = String(c.id) === String(currentCatId) ? 'selected' : '';
-        return '<option value="' + c.id + '" ' + selected + '>' + c.name + ' (' + calcAge(c.birthDate) + ')</option>';
+        return '<option value="' + c.id + '" ' + selected + '>' + getSpeciesEmoji(c) + ' ' + c.name + ' • ' + getSpeciesLabel(c) + ' (' + calcAge(c.birthDate) + ')</option>';
       }).join('');
       renderDashboard();
     }
@@ -772,7 +806,8 @@
 
       const avatarBox = document.getElementById('catAvatarBox');
       const photoSrc = resolvePhotoSrc(cat.photo || cat.photoUrl);
-      const fallbackText = cat.name ? cat.name.slice(0, 6) : '🐱';
+      const spEmoji = getSpeciesEmoji(cat);
+      const fallbackText = cat.name ? cat.name.slice(0, 6) : spEmoji;
       if (photoSrc) {
         avatarBox.innerHTML = '<img src="' + photoSrc + '" class="w-full h-full object-cover" onerror="this.parentElement.textContent=\'' + fallbackText + '\'">';
       } else {
@@ -782,7 +817,7 @@
       document.getElementById('catName').textContent = cat.name;
       document.getElementById('catGender').textContent = cat.gender || '-';
       document.getElementById('catNeutered').textContent = cat.neutered || 'ทำหมันแล้ว';
-      document.getElementById('catBreedBirth').textContent = 'พันธุ์ ' + (cat.breed || '-') + ' (' + (cat.color || '-') + ') • เกิด ' + fmtDate(cat.birthDate);
+      document.getElementById('catBreedBirth').textContent = 'ประเภท: ' + getSpeciesLabel(cat) + ' • พันธุ์ ' + (cat.breed || '-') + ' (' + (cat.color || '-') + ') • เกิด ' + fmtDate(cat.birthDate);
       document.getElementById('catAge').textContent = calcAge(cat.birthDate);
       document.getElementById('catLatestWeight').textContent = latestW ? (latestW.weight + ' kg') : '-';
       document.getElementById('catTotalExpense').textContent = totalExp.toLocaleString() + ' บาท';
@@ -918,6 +953,7 @@
         return '<div class="border rounded-xl p-3.5 flex justify-between items-center text-sm">' +
           '<div>' +
             '<span class="font-bold text-stone-800">' + c.name + '</span>' +
+            '<span class="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded-md ml-2">' + getSpeciesEmoji(c) + ' ' + getSpeciesLabel(c) + '</span>' +
             '<span class="text-xs text-stone-500 ml-2">(' + c.breed + ' • ' + c.gender + ' • ' + (c.neutered || 'ทำหมันแล้ว') + ')</span>' +
           '</div>' +
           '<button onclick="deleteCat(\'' + c.id + '\')" class="text-xs text-red-400 hover:text-red-600">ลบโปรไฟล์</button>' +
@@ -1038,9 +1074,13 @@
 
     window.submitCat = function(e) {
       e.preventDefault();
+      const selectedSpecies = document.getElementById('inCatSpecies').value;
+      const otherSpecies = document.getElementById('inCatSpeciesOther').value.trim();
+      const finalSpecies = selectedSpecies === 'อื่นๆ' ? (otherSpecies || 'อื่นๆ') : selectedSpecies;
       const record = {
         id: 'CAT_' + Date.now(),
         uid: currentUser.uid,
+        species: finalSpecies,
         name: document.getElementById('inCatName').value,
         breed: document.getElementById('inCatBreed').value,
         gender: document.getElementById('inCatGender').value,
@@ -1051,6 +1091,8 @@
         photoUrl: ''
       };
       saveToCloud('Cats', record, 'catModal', e.target);
+      window.toggleOtherSpecies('สัตว์เลี้ยง');
+      document.getElementById('inCatSpecies').value = 'สัตว์เลี้ยง';
     };
 
     window.submitHealth = async function(e) {
